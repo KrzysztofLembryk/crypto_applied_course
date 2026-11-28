@@ -1,0 +1,9 @@
+# Challenge A, stretch V5: Vigenere over the 32-letter Polish alphabet (mod 32), letters only, period unknown (at most 20).
+# 338 letters.
+NBHOY AARTY ĘGEĘK ŻAŻFH RYŁHC ĘĆNŁK PTŻŃF ĄURPG RŹHIŁ BJAĄG
+ĄTNRW BTMJŃ ŻBĆGB ŃĄAGF ŚLĆŁŹ KTĄRŃ JDÓŚJ MÓPRW ŹŻŻBT ÓLDJN
+AĄAOY ĄUDHG UĆJĘŁ BESIĘ ŻBTÓO MGĘĆP ŹKĄOÓ MĘCĘB ŁÓUĘG ŻNĘŻF
+JŻFĆŃ ĆRYOG WTNŻO LOPYD PŚMHĘ ŻÓKOM ŚEŃĆW ÓNŚUI UPĆRC ŹNÓMB
+ŚYITŹ ŚŚMEŻ JUÓŁA FIĆÓL ŚAŹIĆ UZAMW DTNĆT LOYĘM ĄBAJI WDDFO
+KBOMM ŚRŁRY ĆDPRŃ ĘGGHB TKUŃI HCÓKA GŁŚMT HŹĘMŁ GNĘLO LUĘCŃ
+ŹEĘSŻ LŁUZT YĘGBĄ GSDĄZ CĘRDH BUKWY ZŃOAG OJL
