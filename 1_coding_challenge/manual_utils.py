@@ -71,29 +71,68 @@ def read_file(path: str) -> str:
     with open(path, "r", encoding="utf-8") as file:
         return "".join(line for line in file if not line.startswith("#"))
 
-def normalize_text(text: str, alphabet: list[str]) -> str:
+def normalize_text(
+    text: str,
+    alphabet: list[str],
+    keep_whitespace: bool = False,
+) -> str:
     text = unicodedata.normalize("NFC", text).upper()
     allowed = set(alphabet)
-    return "".join(c for c in text if c in allowed)
 
-def calc_letter_freqs_in_text(text: str, is_polish: bool = False) -> dict:
+    result = []
+    for char in text:
+        if char in allowed:
+            result.append(char)
+        elif keep_whitespace and char.isspace():
+            result.append(char)
 
-    if len(text) == 0:
+    return "".join(result)
+
+
+def calc_letter_freqs_in_text(
+    text: str,
+    is_polish: bool = False,
+    ignore_whitespace: bool = True,
+) -> dict[str, float]:
+    alphabet = POLISH_ALPHABET if is_polish else ENGLISH_ALPHABET
+    freqs = {char: 0 for char in alphabet}
+
+    for char in text.upper():
+        if ignore_whitespace and char.isspace():
+            continue
+        if char not in freqs:
+            raise RuntimeError(f"encountered non-alphabetic character: {char}")
+        freqs[char] += 1
+
+    total_letters = sum(freqs.values())
+    if total_letters == 0:
         return {}
 
-    alphabet = POLISH_ALPHABET if is_polish else ENGLISH_ALPHABET
-    freqs = {c: 0 for c in alphabet}
+    percentages = {
+        char: count / total_letters * 100
+        for char, count in freqs.items()
+    }
+    return dict(sorted(percentages.items(), key=lambda item: item[1], reverse=True))
 
-    for c in text.upper():
-        if c not in freqs:
-            raise RuntimeError(f"encountered non-alphabetic character: {c}")
-        freqs[c] += 1
+def calc_ngram_freqs_in_text(text: str, n: int) -> dict[str, float]:
+    if n <= 0:
+        raise ValueError("n must be a positive integer")
 
-    total_chars = len(text)
+    ngram_counts = {}
+    total_ngrams = 0
+
+    for segment in text.split():
+        for idx in range(len(segment) - n + 1):
+            ngram = segment[idx:idx + n]
+            ngram_counts[ngram] = ngram_counts.get(ngram, 0) + 1
+            total_ngrams += 1
+
+    if total_ngrams == 0:
+        return {}
 
     percentages = {
-        c: count / total_chars * 100
-        for c, count in freqs.items()
+        ngram: count / total_ngrams * 100
+        for ngram, count in ngram_counts.items()
     }
 
     return dict(sorted(percentages.items(), key=lambda item: item[1], reverse=True))
@@ -115,8 +154,8 @@ def initial_cipher_to_plain_letter_mapping(
     plain_rank = sorted_by_freq({c: expected_freqs.get(c, 0) for c in alphabet})
     return dict(zip(cipher_rank, plain_rank))
 
-def apply_mapping(text: str, mapping: dict) -> str:
-    return "".join(mapping[c] for c in text)
+# def apply_mapping(text: str, mapping: dict) -> str:
+#     return "".join(mapping[c] for c in text)
 
 def find_letter_idx(letter: str, alphabet: list) -> int:
     for idx, c in enumerate(alphabet):
@@ -128,7 +167,8 @@ def find_letter_idx(letter: str, alphabet: list) -> int:
 def calc_letter_shifts(
     freqs: dict, how_many: int = 5, is_polish: bool = False
 ) -> list[int]:
-    """Return shifts aligning the most frequent letters by rank.
+    """
+    Return shifts aligning the most frequent letters by rank.
 
     A shift is defined so that applying it to an observed letter's alphabet
     index gives the expected letter's index.
@@ -171,4 +211,45 @@ def do_shift_on_text(
 
     return decoded_text
 
+def add_spaces_every_n_chars(text: str, n: int) -> str:
+    if n <= 0:
+        raise ValueError("n must be a positive integer")
 
+    return " ".join(text[i:i + n] for i in range(0, len(text), n))
+
+def add_spaces_around_target_string(text: str, target: str) -> str:
+    if not target:
+        raise ValueError("target must not be empty")
+
+    return text.replace(target, f" {target} ")
+
+def replace_char(text: str, old_char: str, new_char: str) -> str:
+    if len(old_char) != 1 or len(new_char) != 1:
+        raise ValueError("old_char and new_char must each be a single character")
+
+    return text.replace(old_char, new_char)
+
+def count_adjacent_identical_letters(text: str) -> dict[str, int]:
+    counts = {}
+
+    for first, second in zip(text, text[1:]):
+        if first.isalpha() and second.isalpha() and first.casefold() == second.casefold():
+            pair = (first + second).lower()
+            counts[pair] = counts.get(pair, 0) + 1
+
+    return dict(sorted(counts.items(), key=lambda item: item[1], reverse=True))
+
+def apply_mapping(
+    text: str,
+    mapping: dict[str, str],
+    skip_whitespace: bool = True,
+) -> str:
+    result = []
+
+    for char in text:
+        if skip_whitespace and char.isspace():
+            result.append(char)
+        else:
+            result.append(mapping.get(char, "_"))
+
+    return "".join(result)

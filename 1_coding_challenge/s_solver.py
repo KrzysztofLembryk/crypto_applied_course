@@ -1,54 +1,138 @@
-from utils import (read_file, normalize_text, calc_letter_freqs_in_text, calc_letter_shifts, do_shift_on_text, initial_cipher_to_plain_letter_mapping, apply_mapping, POLISH_ALPHABET, ENGLISH_ALPHABET, POLISH_LETTER_FREQ, ENGLISH_LETTER_FREQ)
+from manual_utils import *
 
 DIR = "./cc1_ciphertexts/"
 
-def decode(ciphered_text: str, is_polish: bool = False):
-    alphabet = POLISH_ALPHABET if is_polish else ENGLISH_ALPHABET
-    expected_freqs = POLISH_LETTER_FREQ if is_polish else ENGLISH_LETTER_FREQ 
+def get_stats(
+        ciphered_text: str, 
+        keep_whitespace: bool = False, 
+        is_polish: bool = False
+    ):
+    print("######## DECODING CIPHERED TEXT ########")
+    print(f"ciphered text: '{ciphered_text}'")
+    print()
 
-    ciphered_text = normalize_text(ciphered_text, alphabet)
-    cipher_freqs = calc_letter_freqs_in_text(ciphered_text, is_polish)
+    alphabet = POLISH_ALPHABET if is_polish else ENGLISH_ALPHABET
+    expected_letter_freqs = POLISH_LETTER_FREQ if is_polish else ENGLISH_LETTER_FREQ 
+    ciphered_text = normalize_text(ciphered_text, alphabet, keep_whitespace)
+
+    # if we keep whitespaces we want to ignore them when calculating frequencies
+    ignore_whitespace = keep_whitespace
+    cipher_letter_freqs = calc_letter_freqs_in_text(ciphered_text, is_polish, ignore_whitespace)
+
+    print(f"english freqs: {expected_letter_freqs}")
+    print()
+    print(f"letter freqs: {cipher_letter_freqs}")
+    print()
+
+    ciphered_2gram_freqs = calc_ngram_freqs_in_text(ciphered_text, 2)
+    ciphered_3gram_freqs = calc_ngram_freqs_in_text(ciphered_text, 3)
+    ciphered_4gram_freqs = calc_ngram_freqs_in_text(ciphered_text, 4)
+    ciphered_5gram_freqs = calc_ngram_freqs_in_text(ciphered_text, 5)
+    ciphered_6gram_freqs = calc_ngram_freqs_in_text(ciphered_text, 6)
+    ciphered_8gram_freqs = calc_ngram_freqs_in_text(ciphered_text, 8)
+    ciphered_12gram_freqs = calc_ngram_freqs_in_text(ciphered_text, 12)
+
+    ngram_freqs = {
+        2: ciphered_2gram_freqs,
+        3: ciphered_3gram_freqs,
+        4: ciphered_4gram_freqs,
+        5: ciphered_5gram_freqs,
+        6: ciphered_6gram_freqs,
+        8: ciphered_8gram_freqs,
+        12: ciphered_12gram_freqs,
+    }
+
+    i = 3
+    print(f"{i}-gram freqs: {ngram_freqs[i]}")
+    print()
+
+    # do_atbash(ciphered_text, is_polish)
+    # do_caesar(ciphered_text, cipher_letter_freqs, is_polish)
+    # do_simple_mapping(ciphered_text, cipher_letter_freqs, expected_letter_freqs, alphabet)
+    do_simple_replacing(ciphered_text, mapping= {
+        "B": "A", "F": "E", "C": "N", 
+        "H": "I", "Z": "T", "L": "H", 
+        "Y": "S", "N": "V", "M": "B",
+        "S": "R", "I": "D", "U": "L",
+        "A": "G", "R": "M", "G": "F",
+        "W": "C", "P": "W", "E": "O",
+        "Q": "K", "K": "X", "V": "J",
+        "J": "U", "T": "Y"
+    })
+
+
+    print("########################################")
+
+def do_caesar(
+    ciphered_text: str,
+    freqs: dict,
+    is_polish: bool = False
+):
+    shifts = calc_letter_shifts(freqs, how_many=3, is_polish=is_polish)
+
+    print("Caesar:")
+    for shift in shifts:
+        decoded = do_shift_on_text(ciphered_text, shift, is_polish)
+        print(f"shift={shift}, decoded: '{decoded}'")
+        print()
+
+def do_atbash(ciphered_text: str, is_polish: bool = False) -> str:
+    alphabet = POLISH_ALPHABET if is_polish else ENGLISH_ALPHABET
+    reversed_alphabet = alphabet[::-1]
+
+    result = []
+    for char in ciphered_text:
+        upper_char = char.upper()
+        if upper_char in alphabet:
+            idx = alphabet.index(upper_char)
+            mapped = reversed_alphabet[idx]
+            result.append(mapped.lower() if char.islower() else mapped)
+        else:
+            result.append(char)
+
+    decoded = "".join(result)
+
+    print(f"atbash decoded: {decoded}")
+
+    return decoded
+
+def do_simple_mapping(ciphered_text: str, cipher_freqs: dict, expected_freqs: dict, alphabet: list):
     mapping = initial_cipher_to_plain_letter_mapping(
             cipher_freqs, 
             expected_freqs, 
             alphabet
         )
     decoded_text = apply_mapping(ciphered_text, mapping)
-    print(f"decoded: {decoded_text}")
-    print("---------------------------------------------")
 
-    # shifts = calc_letter_shifts(frequencies, how_many=5, is_polish=is_polish)
+    print("Simple mapping: ")
+    print(f"decoded: '{decoded_text}'")
 
-    # for shift in shifts:
-    #     print(f"shift: {shift}")
-    #     decoded_text = do_shift_on_text(ciphered_text, shift, is_polish)
-    #     print(f"decoded_text: {decoded_text}")
-    #     print()
+def do_simple_replacing(ciphered_text: str, mapping: dict):
+
+    print()
+    print(f"adjacent lettters: {count_adjacent_identical_letters(ciphered_text)}")
+    print()
+
+    ciphered_text = apply_mapping(ciphered_text, mapping)
+
+    # ciphered_text = add_spaces_every_n_chars(ciphered_text, 5)
+    # ciphered_text = add_spaces_around_target_string(ciphered_text, "THERE")
+    # ciphered_text = add_spaces_around_target_string(ciphered_text, "THE")
+    # ciphered_text = add_spaces_around_target_string(ciphered_text, "THAT")
+    # ciphered_text = add_spaces_around_target_string(ciphered_text, "AND")
 
 
-"""
-    Si.txt files
-        - monoalphabetic substitutions
-    Idea of solution:
-        1) Check Caeser cypher - find 5 most frequent letters, and calculate their shifts - didn't work
-        2) Try Atbash - didn't work
-        3) Do a mapping based on frequencies - didn't work
-        4) Based on highest one/two/three frequencies make a mapping for 
-        one/two/three letters, then check groups of two letters?
-
-"""
+    print("Simple replacing: ")
+    print(f"decoded: '{ciphered_text}'")
 
 if __name__ == "__main__":
 
-    for i in range(1, 5):
-        test_name = f"S{i}.txt"
-        path = DIR + test_name
-        ciphered_text = read_file(path)
-        is_polish = False
+    test_name = f"S{3}.txt"
+    path = DIR + test_name
+    ciphered_text = read_file(path)
+    is_polish = False
+    keep_whitespace = True
 
-        if i == 4:
-            is_polish = True
-
-        decode(ciphered_text, is_polish)
-        print("---------------------------------")
+    get_stats(ciphered_text, keep_whitespace, is_polish)
+    print("---------------------------------")
 
