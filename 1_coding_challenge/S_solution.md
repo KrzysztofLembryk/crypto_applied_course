@@ -448,3 +448,92 @@ HC VBCJBST CHCFZFFC YFNFCZFFC MSHZHYL WEIFMSFBQFSY HC SEER GESZT SFBI B AFSRBC Z
 ciphered letters: ABCDEFGHIJKLMNOPQRSTUVWXYZ
 english letters:  GAN_OEFIDUXHBV_WKMRYLJC_ST
 ```
+
+## S4 - with polish letters
+Polish ciphered text, even with spaces and punctuation is much harder to decipher
+by hand since we can have a lot of one-letter words like: i, o, a, u, w
+So spaces don't help that much
+
+Only thing that might help is a comma:
+
+```c
+Ż SEIKCUI FTŚUPO KAUWŻUÓJŚWF FEATKAUWŚFWSZ KEISUWSZ EZHI GĘEUĘC EWĄWŻŚHU ZKFŻZEATR ZHĘYĆZŻĘCUW ŻUECUHŃŻ CUWGUWOHUWĄ WCUSGT. AEZYUR FZ AĘ MZGZOP FWZEUU MWEGIFĘOĄU, Ę CUW ŚĘGWĄ ŚFĘFTŚFTHU. EĘAWG A ĄWEATG EŃŹTOHUG U ŁWCETHUWG ATSĘĆŚHUG OATFĘR MZFWG ŻUĘKZGZNOU CUWGUWOHUWĄ ĘEGUU MEAWA MEĘŻUW ŚUWKWG ĆĘF.
+```
+We can see that before ```Ę``` there is a comma, so it is a safe guess that Ę => A.
+
+But not much more can be really said, we can look at letter frequencies:
+
+- Letter frequencies:
+
+```json
+// ciphered
+{
+    'U': 13.28125, 'W': 10.9375, 
+    'E': 7.03125, 'Ę': 6.25, 
+    'G': 6.25, 'Z': 5.859375, 
+    'F': 5.46875, 'A': 5.078125, 
+    'T': 4.296875,
+}
+
+// polish
+{
+    'A': 8.91, 'I': 8.21, 
+    'O': 7.75, 'E': 7.66, 
+    'Z': 5.64, 'N': 5.52, 
+    'R': 4.69, 'W': 4.65, 
+    'S': 4.32,
+}
+```
+
+But it's not as easy as it was in S3, thus again we can our statistic solver ```hill_climb.py```, for it to function properly on polish letters I dwonloaded three
+books: carroll-alicja-w-krainie-czarow, doyle-dolina-trwogi, znachor, these should be
+enough to create good 4-grams probabilities.
+
+We get:
+```c
+// decoded
+W GRUDNIU TYSIHC DZIEWIĄŹSET TRZYDZIESTEGO DRUGIEGO ROKU MARIAN REJEWSKI ODTWORZYL 
+OKAFBOWANIE WIRNIKŚW NIEMIECKIEJ ENIGMY. ZROFIL TO ZA POMOCH TEORII PERMUTACJI A NIE 
+SAMEJ STATYSTYKI RAZEM Z JERZYM RŚŁYCKIM I ŻENRYKIEM ZYGABSKIM CZYTAL POTEM WIADOMOÓCI 
+NIEMIECKIEJ ARMII PRZEZ PRAWIE SIEDEM BAT
+
+// ciphered
+Ż SEIKCUI FTŚUPO KAUWŻUÓJŚWF FEATKAUWŚFWSZ KEISUWSZ EZHI GĘEUĘC EWĄWŻŚHU ZKFŻZEATR 
+ZHĘYĆZŻĘCUW ŻUECUHŃŻ CUWGUWOHUWĄ WCUSGT. AEZYUR FZ AĘ MZGZOP FWZEUU MWEGIFĘOĄU, Ę CUW 
+ŚĘGWĄ ŚFĘFTŚFTHU. EĘAWG A ĄWEATG EŃŹTOHUG U ŁWCETHUWG ATSĘĆŚHUG OATFĘR MZFWG ŻUĘKZGZNOU 
+CUWGUWOHUWĄ ĘEGUU MEAWA MEĘŻUW ŚUWKWG ĆĘF.
+```
+
+As we can see our statistic attack didn't entirely succeed, but it was good enough so that we can manually improve it, from solver we got mappingwe have mappings:
+```json
+{
+    "cipher": "AĄBCĆDEĘFGHIJKLŁMNŃOÓPRSŚTUWYZŹŻ",
+    "polish": "ZJĘNBŃRATMKUŹDĆŻPÓŚCĄHLGSYIEFOŁW"
+}
+```
+- We can see from ```TYSIHC = FTŚUPO```, that P => Ą instead of mapping as H, 
+- ```DZIEWIĄŹSET = KAUWŻUÓJŚWF```, Ó => Ę, J => Ć
+- ```ODTWORZYL = ZKFŻZEATR```, R => Ł
+- ```OKAFBOWANIE = ZHĘYĆZŻĘCUW```, Y => B, Ć => L
+- ```WIRNIKŚW = ŻUECUHŃŻ```, Ń => Ó
+- ```ŻENRYKIEM = ŁWCETHUWG```, Ł => H
+- ```WIADOMOÓCI = ŻUĘKZGZNOU```, N => Ś
+
+```json
+{
+    "cipher":           "AĄBCĆDEĘFGHIJKLŁMNŃOÓPRSŚTUWYZŹŻ",
+    "updatedpolish":    "ZJĘNLŃRATMKUĆDĆHPŚÓCĘĄŁGSYIEBOŁW"
+}
+```
+
+After these changes we get:
+```c
+// decoded
+W GRUDNIU TYSIĄC DZIEWIĘĆSET TRZYDZIESTEGO DRUGIEGO ROKU MARIAN REJEWSKI ODTWORZYŁ OKABLOWANIE WIRNIKÓW NIEMIECKIEJ ENIGMY ZROBIŁ TO ZA POMOCĄ TEORII PERMUTACJI A NIE SAMEJ STATYSTYKI RAZEM Z JERZYM RÓŁYCKIM I HENRYKIEM ZYGALSKIM CZYTAŁ POTEM WIADOMOŚCI NIEMIECKIEJ ARMII PRZEZ PRAWIE SIEDEM LAT
+
+// ciphered
+Ż SEIKCUI FTŚUPO KAUWŻUÓJŚWF FEATKAUWŚFWSZ KEISUWSZ EZHI GĘEUĘC EWĄWŻŚHU ZKFŻZEATR 
+ZHĘYĆZŻĘCUW ŻUECUHŃŻ CUWGUWOHUWĄ WCUSGT. AEZYUR FZ AĘ MZGZOP FWZEUU MWEGIFĘOĄU, Ę CUW 
+ŚĘGWĄ ŚFĘFTŚFTHU. EĘAWG A ĄWEATG EŃŹTOHUG U ŁWCETHUWG ATSĘĆŚHUG OATFĘR MZFWG ŻUĘKZGZNOU 
+CUWGUWOHUWĄ ĘEGUU MEAWA MEĘŻUW ŚUWKWG ĆĘF.
+```

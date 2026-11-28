@@ -19,7 +19,7 @@ def get_stats(
     ignore_whitespace = keep_whitespace
     cipher_letter_freqs = calc_letter_freqs_in_text(ciphered_text, is_polish, ignore_whitespace)
 
-    print(f"english freqs: {expected_letter_freqs}")
+    print(f"alphabet freqs: {expected_letter_freqs}")
     print()
     print(f"letter freqs: {cipher_letter_freqs}")
     print()
@@ -49,16 +49,16 @@ def get_stats(
     # do_atbash(ciphered_text, is_polish)
     # do_caesar(ciphered_text, cipher_letter_freqs, is_polish)
     # do_simple_mapping(ciphered_text, cipher_letter_freqs, expected_letter_freqs, alphabet)
-    do_simple_replacing(ciphered_text, mapping= {
-        "B": "A", "F": "E", "C": "N", 
-        "H": "I", "Z": "T", "L": "H", 
-        "Y": "S", "N": "V", "M": "B",
-        "S": "R", "I": "D", "U": "L",
-        "A": "G", "R": "M", "G": "F",
-        "W": "C", "P": "W", "E": "O",
-        "Q": "K", "K": "X", "V": "J",
-        "J": "U", "T": "Y"
-    })
+    # do_simple_replacing(ciphered_text, mapping= {
+    #     "B": "A", "F": "E", "C": "N", 
+    #     "H": "I", "Z": "T", "L": "H", 
+    #     "Y": "S", "N": "V", "M": "B",
+    #     "S": "R", "I": "D", "U": "L",
+    #     "A": "G", "R": "M", "G": "F",
+    #     "W": "C", "P": "W", "E": "O",
+    #     "Q": "K", "K": "X", "V": "J",
+    #     "J": "U", "T": "Y"
+    # })
 
 
     print("########################################")
@@ -127,10 +127,10 @@ def do_simple_replacing(ciphered_text: str, mapping: dict):
 
 if __name__ == "__main__":
 
-    test_name = f"S{3}.txt"
+    test_name = f"S{4}.txt"
     path = DIR + test_name
     ciphered_text = read_file(path)
-    is_polish = False
+    is_polish = True
     keep_whitespace = True
 
     get_stats(ciphered_text, keep_whitespace, is_polish)
