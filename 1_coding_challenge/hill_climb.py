@@ -1,6 +1,5 @@
 import math, random, re, string, zipfile, sys
 from collections import Counter
-from manual_utils import read_file, normalize_text
 from manual_utils import (
     POLISH_LETTER_FREQ,
     read_file,

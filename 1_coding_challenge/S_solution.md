@@ -45,6 +45,7 @@
 
 # Challenge A
 
+## Step 1
 I implemented what was described in the description of the task (I had already some 
 vinegere cipher implementation that I made during the lecture, and it worked for V1, 
 however for the rest it didn't, it was a simple one without hill climbing, 4-grams 
@@ -203,6 +204,10 @@ ciphered text letters are first 20 letters of key
 
 CCA - we ask to decrypt 'A'*20, and we can recover the key by modulo negating them
 
+# Time log - 7 hours (would be more but deadline)
+# Declaration
+- corpus is gutenber
+- tools are in vigenere_break.py
 
 # Challenge B
 
@@ -299,7 +304,47 @@ mapping and we can easily crack the ciphered text
 
 ## Declaration
 - corpus: for english gutenberg from gutenberg.org, for polish lalka, znachor, dolina trwogi, alicja w krainie czarów from wolnelektury,
-- tools: defined in .py files
+- tools: defined in hill_climb.py, manual_utils.py files
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 Si.txt files
     - monoalphabetic substitutions
