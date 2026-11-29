@@ -243,8 +243,31 @@ english letters:  THDKCJZMELVUGOFQWXRBNYASPI
 ```
 
 ## S3 
+
+### After running hill climb
+```
+cipher: ABCDEFGHIJKLMNOPQRSTUVWXYZ
+plain:  BANZOEFIDWXHPVQYKMRULGCJST
+IN GANWARU NINETEEN SEVENTEEN PRITISH CODEPREAKERS IN ROOM FORTU READ A BERMAN TELEBRAM THAT OFFERED MEXICO AN ALLIANCE IF AMERICA ENTERED THE YAR
+```
+We can see that this is almost solved, but mapping is still not good enough, since there
+are too few letters, so either we correct it by hand or use the knowledge about spaces and
+do some word scoring on top of 4-gram scoring.
+
+
+### Word scoring
+By using word scoring (we don't remove whitespaces, and on top of 4grams we count words from 
+corpus and calculate their probabilites, then from ciphered text we count 4grams and words, our final score is 4gram score plus word score * weight so that word scores don't dominate,
+because we want them to nudge our solver into right direction, not overtake our 4gram solution)
+```
+cipher: ABCDEFGHIJKLMNOPQRSTUVWXYZ
+plain:  GANQOEFIDUXHBVPWKMRYLJCZST
+IN JANUARY NINETEEN SEVENTEEN BRITISH CODEBREAKERS IN ROOM FORTY READ A GERMAN TELEGRAM THAT OFFERED MEXICO AN ALLIANCE IF AMERICA ENTERED THE WAR
+```
+
+### Manual solving
 Since word spaces are kept we can deduce a lot by looking at the cipher and using some
-manual tools that at first I used in S1.
+manual tools.
 
 Ciphered text:
 ```
@@ -261,7 +284,6 @@ Most common 2 letter english words are:
 ```
 to, of, in, it, is, as, at, be, we, he, so, on, an, or, do, if, up, by, my, me, go, no, am, us
 ```
-
 
 - Letter frequencies:
 ```json
@@ -450,61 +472,26 @@ english letters:  GAN_OEFIDUXHBV_WKMRYLJC_ST
 ```
 
 ## S4 - with polish letters
-Polish ciphered text, even with spaces and punctuation is much harder to decipher
-by hand since we can have a lot of one-letter words like: i, o, a, u, w
-So spaces don't help that much
+We also have whitespaces so we used solver from S3 with whitespaces enabled and polish corpus and we got:
 
-Only thing that might help is a comma:
-
-```c
-Ż SEIKCUI FTŚUPO KAUWŻUÓJŚWF FEATKAUWŚFWSZ KEISUWSZ EZHI GĘEUĘC EWĄWŻŚHU ZKFŻZEATR ZHĘYĆZŻĘCUW ŻUECUHŃŻ CUWGUWOHUWĄ WCUSGT. AEZYUR FZ AĘ MZGZOP FWZEUU MWEGIFĘOĄU, Ę CUW ŚĘGWĄ ŚFĘFTŚFTHU. EĘAWG A ĄWEATG EŃŹTOHUG U ŁWCETHUWG ATSĘĆŚHUG OATFĘR MZFWG ŻUĘKZGZNOU CUWGUWOHUWĄ ĘEGUU MEAWA MEĘŻUW ŚUWKWG ĆĘF.
 ```
-We can see that before ```Ę``` there is a comma, so it is a safe guess that Ę => A.
+cipher: AĄBCĆDEĘFGHIJKLŁMNŃOÓPRSŚTUWYZŹŻ
+plain:  BSŚCDŃZATMWĄŻŁŹJHGURĘÓĆPKYIELOFN
 
-But not much more can be really said, we can look at letter frequencies:
-
-- Letter frequencies:
-
-```json
-// ciphered
-{
-    'U': 13.28125, 'W': 10.9375, 
-    'E': 7.03125, 'Ę': 6.25, 
-    'G': 6.25, 'Z': 5.859375, 
-    'F': 5.46875, 'A': 5.078125, 
-    'T': 4.296875,
-}
-
-// polish
-{
-    'A': 8.91, 'I': 8.21, 
-    'O': 7.75, 'E': 7.66, 
-    'Z': 5.64, 'N': 5.52, 
-    'R': 4.69, 'W': 4.65, 
-    'S': 4.32,
-}
+N PZĄŁCIĄ TYKIÓR ŁBIENIĘŻKET TZBYŁBIEKTEPO ŁZĄPIEPO ZOWĄ MAZIAC ZESENKWI OŁTNOZBYĆ OWALDONACIE NIZCIWUN CIEMIERWIES ECIPMY. BZOLIĆ TO BA HOMORÓ TEOZII HEZMĄTARSI, A CIE KAMES KTATYKTYWI. ZABEM B SEZBYM ZUFYRWIM I JECZYWIEM BYPADKWIM RBYTAĆ HOTEM NIAŁOMOGRI CIEMIERWIES AZMII HZBEB HZANIE KIEŁEM DAT.
 ```
 
-But it's not as easy as it was in S3, thus again we can our statistic solver ```hill_climb.py```, for it to function properly on polish letters I dwonloaded three
-books: carroll-alicja-w-krainie-czarow, doyle-dolina-trwogi, znachor, these should be
-enough to create good 4-grams probabilities.
-
-We get:
-```c
-// decoded
-W GRUDNIU TYSIHC DZIEWIĄŹSET TRZYDZIESTEGO DRUGIEGO ROKU MARIAN REJEWSKI ODTWORZYL 
-OKAFBOWANIE WIRNIKŚW NIEMIECKIEJ ENIGMY. ZROFIL TO ZA POMOCH TEORII PERMUTACJI A NIE 
-SAMEJ STATYSTYKI RAZEM Z JERZYM RŚŁYCKIM I ŻENRYKIEM ZYGABSKIM CZYTAL POTEM WIADOMOÓCI 
-NIEMIECKIEJ ARMII PRZEZ PRAWIE SIEDEM BAT
-
-// ciphered
-Ż SEIKCUI FTŚUPO KAUWŻUÓJŚWF FEATKAUWŚFWSZ KEISUWSZ EZHI GĘEUĘC EWĄWŻŚHU ZKFŻZEATR 
-ZHĘYĆZŻĘCUW ŻUECUHŃŻ CUWGUWOHUWĄ WCUSGT. AEZYUR FZ AĘ MZGZOP FWZEUU MWEGIFĘOĄU, Ę CUW 
-ŚĘGWĄ ŚFĘFTŚFTHU. EĘAWG A ĄWEATG EŃŹTOHUG U ŁWCETHUWG ATSĘĆŚHUG OATFĘR MZFWG ŻUĘKZGZNOU 
-CUWGUWOHUWĄ ĘEGUU MEAWA MEĘŻUW ŚUWKWG ĆĘF.
+Which was not ideal, running solver without whitespaces enabled we got:
 ```
+cipher: AĄBCĆDEĘFGHIJKLŁMNŃOÓPRSŚTUWYZŹŻ
+plain:  ZJFNLŹRATMKUĄDŃHPŚÓCŁĘĆGSYIEBOŻW
 
-As we can see our statistic attack didn't entirely succeed, but it was good enough so that we can manually improve it, from solver we got mappingwe have mappings:
+W GRUDNIU TYSIĘC DZIEWIŁĄSET TRZYDZIESTEGO DRUGIEGO ROKU MARIAN REJEWSKI ODTWORZYĆ OKABLOWANIE WIRNIKÓW NIEMIECKIEJ ENIGMY. ZROBIĆ TO ZA POMOCĘ TEORII PERMUTACJI, A NIE SAMEJ STATYSTYKI. RAZEM Z JERZYM RÓŻYCKIM I HENRYKIEM ZYGALSKIM CZYTAĆ POTEM WIADOMOŚCI NIEMIECKIEJ ARMII PRZEZ PRAWIE SIEDEM LAT.
+```
+This time we got much better result. But still there were some mistakes in it.
+
+We can manually improve our mapping:
+
 ```json
 {
     "cipher": "AĄBCĆDEĘFGHIJKLŁMNŃOÓPRSŚTUWYZŹŻ",
@@ -537,3 +524,5 @@ ZHĘYĆZŻĘCUW ŻUECUHŃŻ CUWGUWOHUWĄ WCUSGT. AEZYUR FZ AĘ MZGZOP FWZEUU MWE
 ŚĘGWĄ ŚFĘFTŚFTHU. EĘAWG A ĄWEATG EŃŹTOHUG U ŁWCETHUWG ATSĘĆŚHUG OATFĘR MZFWG ŻUĘKZGZNOU 
 CUWGUWOHUWĄ ĘEGUU MEAWA MEĘŻUW ŚUWKWG ĆĘF.
 ```
+
+
