@@ -171,7 +171,7 @@ def friedman_estimate_key_len(
 
     return (english_ic - random_ic) / denominator
 
-def mean_column_ic_by_key_length(
+def mean_column_ioc_by_key_length(
     ciphered_text: str,
     max_key_length: int = 20,
     alphabet: str = ENGLISH_ALPHABET,
@@ -357,7 +357,7 @@ def break_vigenere_pipeline(
     ciphertext_ioc = index_of_coincidence(ciphertext)
     friedman_estimate = friedman_estimate_key_len(ciphertext)
     factor_votes = kasiski(ciphertext, max_key= max_key_length)
-    mean_column_ics = mean_column_ic_by_key_length(
+    mean_column_ics = mean_column_ioc_by_key_length(
         ciphertext,
         max_key_length=min(max_key_length, len(ciphertext) // 2),
     )
@@ -374,6 +374,7 @@ def break_vigenere_pipeline(
 
     for period in range(1, largest_period + 1):
         initial_key = recover_vigenere_key(ciphertext, period)
+        print(f"{period} period - chi-squared seed key: {initial_key}")
         key, plaintext, _ = hill_climb_vigenere(
             ciphertext,
             initial_key,

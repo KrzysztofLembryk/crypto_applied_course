@@ -43,6 +43,167 @@
     V4      |   ZSRXYYPYYSOHA       |  SHORTMESSAGESARETHEFRIENDOFTHE   |   hill climbing + vinegere + 4-grams  | Decoded text looked OK
 ```
 
+# Challenge A
+
+I implemented what was described in the description of the task (I had already some 
+vinegere cipher implementation that I made during the lecture, and it worked for V1, 
+however for the rest it didn't, it was a simple one without hill climbing, 4-grams 
+and mean column ioc). So in my vinegere pipeline I do the following:
+- load corpus and calculate 4-grams probs
+- normalize ciphered text 
+- calculate index of coincidence
+- calculate friedman estimation of key len
+- calculate kasiski factors
+- calculate mean column ioc
+
+Once I have all of these values I start the hill climbing
+- using chi squared I recover most probable vigenere key
+- start hill climbing method
+- based on retrieved key decrypt text
+- calculate 4-gram mean score
+- then from all of these scores I choose best candidate and return its key and 
+decoded text
+
+############ V1 ############
+Ciphertext IC: 0.0420
+Friedman key-len estimate: 7.97
+Kasiski factor votes: [(3, 41), (9, 35), (2, 28), (6, 21), (18, 20), (4, 10), (12, 6), (8, 6), (5, 5), (13, 4), (7, 4), (14, 4), (11, 4), (16, 3), (15, 3), (19, 2), (10, 2), (17, 1)]
+Mean column IC by key len:
+  1: 0.0420
+  2: 0.0420
+  3: 0.0464
+  4: 0.0411
+  5: 0.0417
+  6: 0.0457
+  7: 0.0432
+  8: 0.0411
+  9: 0.0647
+  10: 0.0405
+  11: 0.0410
+  12: 0.0444
+  13: 0.0413
+  14: 0.0432
+  15: 0.0452
+  16: 0.0411
+  17: 0.0388
+  18: 0.0633
+  19: 0.0408
+  20: 0.0384
+Best candidates (key, mean 4-gram score):
+  FRIEDRICH: -4.2854
+  ICHFRIEDRICH: -7.0103
+  UCHFRIEDRICSUPS: -7.2352
+  FRIEDH: -7.2984
+
+############ V2 ############
+Ciphertext IC: 0.0412
+Friedman key-len estimate: 10.44
+Kasiski factor votes: [(2, 11), (7, 8), (14, 8), (4, 5), (5, 4), (10, 4), (11, 2), (8, 2), (20, 2), (3, 2), (6, 2), (12, 2), (16, 1)]
+Mean column IC by key len:
+  1: 0.0412
+  2: 0.0435
+  3: 0.0404
+  4: 0.0433
+  5: 0.0414
+  6: 0.0421
+  7: 0.0580
+  8: 0.0426
+  9: 0.0407
+  10: 0.0440
+  11: 0.0423
+  12: 0.0427
+  13: 0.0401
+  14: 0.0731
+  15: 0.0382
+  16: 0.0423
+  17: 0.0410
+  18: 0.0404
+  19: 0.0415
+  20: 0.0455
+Best candidates (key, mean 4-gram score):
+  INDECHIFFRABLE: -4.4143
+  INDEBLE: -6.5667
+  RRBGTGOCBEAEYTGHE: -7.2682
+  FXRNFAHESCGOREFNSRA: -7.3157
+  FXFRWBLFUNERMHFYNTER: -7.3236
+
+############ V3 ############
+Ciphertext IC: 0.0398
+Friedman key-len estimate: 20.57
+Kasiski factor votes: [(2, 2), (11, 2), (3, 2), (5, 1), (10, 1), (4, 1), (6, 1), (8, 1), (9, 1), (12, 1), (18, 1)]
+Mean column IC by key len:
+  1: 0.0398
+  2: 0.0395
+  3: 0.0382
+  4: 0.0412
+  5: 0.0418
+  6: 0.0393
+  7: 0.0440
+  8: 0.0442
+  9: 0.0390
+  10: 0.0432
+  11: 0.0566
+  12: 0.0411
+  13: 0.0345
+  14: 0.0499
+  15: 0.0372
+  16: 0.0420
+  17: 0.0422
+  18: 0.0362
+  19: 0.0402
+  20: 0.0478
+Best candidates (key, mean 4-gram score):
+  DKQQUDHTTRN: -4.4525
+  XFPAUKXRMTDDSDDZHZPF: -6.5834
+  YSPKZYRUTVVTDHEBDNU: -6.7636
+  NQULGSHQZDXPSVSZPD: -6.8700
+  KSTHAQEYROJLUW: -6.9167
+
+############ V4 ############
+Ciphertext IC: 0.0425
+Friedman key-len estimate: 7.14
+Kasiski factor votes: [(13, 2), (5, 1), (3, 1)]
+Mean column IC by key len:
+  1: 0.0425
+  2: 0.0404
+  3: 0.0396
+  4: 0.0400
+  5: 0.0400
+  6: 0.0379
+  7: 0.0409
+  8: 0.0379
+  9: 0.0370
+  10: 0.0397
+  11: 0.0413
+  12: 0.0347
+  13: 0.0769
+  14: 0.0413
+  15: 0.0275
+  16: 0.0459
+  17: 0.0490
+  18: 0.0212
+  19: 0.0546
+  20: 0.0310
+Best candidates (key, mean 4-gram score):
+  ZSRXYYPYYSOHA: -4.3086
+  RIYKFGXQYJUGZEUVDMO: -6.0426
+  XZOJRYHSEKIYEFQCCYYY: -6.0931
+  JSEYRQTXQPCTOOESZQ: -6.3305
+  XXRBOZIMYNCDSMHN: -6.4142
+
+(iv) what a known-plaintext (KPA), a chosen-plaintext (CPA)
+and a chosen-ciphertext (CCA) attacker would need in order to recover a Vigenère key 
+of period at most 20.
+
+KPA - since period at most 20, attacker needs 20 aligned plaintext to ciphered text 
+letter pairs
+
+CPA - we as attacker can as to encrypt 'A'*20, since A represents 0 index resulting
+ciphered text letters are first 20 letters of key
+
+CCA - we ask to decrypt 'A'*20, and we can recover the key by modulo negating them
+
+
 # Challenge B
 
 ## Step 1
