@@ -34,6 +34,13 @@
     S4      |   Ciphered text has 256 letters, but these are polish letters, 4-gram frequency + word frequency + hill climbing didn't 
             |   work well, so I used just 4-gram frequency and recovered text was very readable, then manually by hand I fixed some 
             |   mappings, and recovered whole text. I'm 100% sure it's correct
+
+
+  Target    |               Key     |               Text                |               Method                  |   Explanation
+    V1      |   FRIEDRICH           |  INEIGHTEENSIXTYTHREEARETIREDPF   |   hill climbing + vinegere + 4-grams  | Decoded text looked OK
+    V2      |   INDECHIFFRABLE      |  FORTHREECENTURIESTHECIPHERTHAT   |   hill climbing + vinegere + 4-grams  | Decoded text looked OK
+    V3      |   DKQQUDHTTRN         |  WILLIAMFRIEDMANSHOWEDTHATTHEIN   |   hill climbing + vinegere + 4-grams  | Decoded text looked OK
+    V4      |   ZSRXYYPYYSOHA       |  SHORTMESSAGESARETHEFRIENDOFTHE   |   hill climbing + vinegere + 4-grams  | Decoded text looked OK
 ```
 
 # Challenge B
