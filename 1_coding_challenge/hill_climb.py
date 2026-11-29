@@ -25,8 +25,12 @@ def load_corpus(
         zip_path, 
         alphabet, 
         encoding="utf-8", 
-        keep_whitespace: bool = False
-    ) -> str:
+        keep_whitespace: bool = False,
+        held_out_fraction: float = 0.2
+    ) -> tuple[str, str]:
+
+    if held_out_fraction <= 0.0 or held_out_fraction >= 1.0:
+        raise ValueError("Invalid value of heldout fraction")
     texts = []
 
     with zipfile.ZipFile(zip_path) as archive:
@@ -53,7 +57,25 @@ def load_corpus(
 
             texts.append(normalize_text(text, alphabet, keep_whitespace))
 
-    return "".join(texts)
+    corpus = "".join(texts)
+    split_index = int(len(corpus) * (1 - held_out_fraction))
+    if split_index == 0 or split_index == len(corpus):
+        raise ValueError("Corpus is too short to split into train and held-out parts")
+
+    main_corpus = corpus[:split_index]
+    heldout_part = corpus[split_index:]
+
+    return main_corpus, heldout_part
+
+def count_4grams(text: str, whitespaces_present: bool = False):
+    chunks = corpus.split() if whitespaces_present else [corpus]
+    counts = Counter(
+        chunk[i:i + 4]
+        for chunk in chunks
+        for i in range(len(chunk) - 3)
+    )
+    total = sum(counts.values())
+    return total
 
 def build_4grams(corpus, whitespaces_present: bool = False):
     # Because S3 and S4 had spaces and simple 4grams on concatenated text didn't 
@@ -154,6 +176,10 @@ def initial_mapping(ciphered_text, alphabet, letters_order) -> str:
         reverse=True,
     )
 
+    # This way, since we iterate over alphabet, if some letters are not present in 
+    # our cipher, they will have lowest ranks, and we will create some mapping for 
+    # them during our algorithm, this way we can easily solve marking not present 
+    # letters with '?' 
     for letter in alphabet:
         if letter not in letter_counts:
             ranked_cipher_letters.append(letter)
@@ -170,7 +196,7 @@ def hill_climb(
     fourgram_probs,
     unseen_4gram_prob,
     alphabet,
-    letters_order,
+    alphabet_letters_order,
     restarts=20,
     max_failed_mapping_changes=2500,
     seed=None,
@@ -183,10 +209,11 @@ def hill_climb(
 
     for restart in range(restarts):
         if restart == 0:
-            mapping = list(initial_mapping(ciphered_text, alphabet, letters_order))
+            mapping = list(initial_mapping(ciphered_text, alphabet, alphabet_letters_order))
         else:
             mapping = rng.sample(alphabet, len(alphabet))
 
+        # if whitespaces present we want to include word scoring on top of 4grams
         if whitespaces_present:
             current_score = score(
                 decrypt(ciphered_text, mapping, alphabet),
@@ -245,53 +272,36 @@ def hill_climb(
 
     return best_mapping, best_score
 
-
-if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        print(f"Usage: ./hill_climb 'path_to_ciphered_text' 'path_to_zip_file'")
-        exit()
-
-    is_polish = False
-    corpus_encoding = "utf-8" if is_polish else "latin-1"
-    alphabet = POLISH_ALPHABET if is_polish else ENGLISH_ALPHABET
-    letters_order = ( POLISH_LETTERS_BY_MOST_FREQ if is_polish 
-                        else ENGLISH_LETTERS_BY_MOST_FREQ
-                    )
-    whitespaces_present = False
-
-    ciphered_text = read_file(sys.argv[1])
-    normalized_ciphered_text = normalize_text(ciphered_text, list(alphabet), keep_whitespace=whitespaces_present)
-
-    # requires to pass path to the zip file with english/polish corpus
-    corpus = load_corpus(
-        sys.argv[2], 
+def do_the_solving(
+        corpus, 
         alphabet, 
-        corpus_encoding, 
-        keep_whitespace=whitespaces_present
-    )
+        alphabet_lettters_order, 
+        normalized_ciphered_text, 
+        whitespaces_present
+        ):
 
     fourgrams_probs, unseen_4gram_prob = build_4grams(corpus, whitespaces_present)
 
     if whitespaces_present:
         word_probs, unseen_word_prob = build_words(corpus)
-        key, score_value = hill_climb(
+        key, score_val = hill_climb(
             normalized_ciphered_text, 
             fourgrams_probs, 
             unseen_4gram_prob, 
             alphabet,
-            letters_order,
+            alphabet_lettters_order,
             seed=1,
             whitespaces_present=whitespaces_present,
             word_log_probs=word_probs,
             unseen_word_log_prob=unseen_word_prob 
             )
     else:
-        key, score_value = hill_climb(
+        key, score_val = hill_climb(
             normalized_ciphered_text, 
             fourgrams_probs, 
             unseen_4gram_prob, 
             alphabet,
-            letters_order,
+            alphabet_lettters_order,
             seed=1
             )
 
@@ -301,5 +311,127 @@ if __name__ == "__main__":
         for cipher_letter, plain_letter in zip(alphabet, key)
     )
 
+    
+    decrypted = decrypt(ciphered_text, key, alphabet)
+
     print(f"cipher: {alphabet}\nplain:  {displayed_key}")
-    print(decrypt(ciphered_text, key, alphabet))
+    print(f"score value: {score_val}")
+    print(f"mean 4gram score value: {score_val / count_4grams(decrypted, whitespaces_present)}")
+    print(f"{decrypted}")
+
+def how_much_ciphertext_is_enough(
+    training_text,
+    heldout_text,
+    alphabet,
+    letters_order,
+    sample_sizes=(50, 100, 150, 200, 300),
+    trials=20,
+    restarts=20,
+    seed=1,
+) -> dict[int, tuple[float, float]]:
+    if trials <= 0:
+        raise ValueError("trials must be positive")
+
+    if len(heldout_text) < max(sample_sizes):
+        raise ValueError(
+            f"Heldout text has {len(heldout_text)} letters; "
+            f"we need at least {max(sample_sizes)}"
+        )
+
+    fourgram_probs, unseen_4gram_prob = build_4grams(training_text)
+    rng = random.Random(seed)
+    results = {}
+    i = 0
+
+    for sample_size in sample_sizes:
+        accuracies = []
+
+        for _ in range(trials):
+            start = rng.randrange(len(heldout_text) - sample_size + 1)
+            plaintext = heldout_text[start:start + sample_size]
+
+            # mapping maps each cipher letter to its plaintext letter.
+            mapping = rng.sample(alphabet, len(alphabet))
+            plaintext_to_cipher = {
+                plain_letter: cipher_letter
+                for cipher_letter, plain_letter in zip(alphabet, mapping)
+            }
+            ciphered_text = plaintext.translate(
+                str.maketrans(plaintext_to_cipher)
+            )
+
+            recovered_mapping, _ = hill_climb(
+                ciphered_text,
+                fourgram_probs,
+                unseen_4gram_prob,
+                alphabet,
+                letters_order,
+                restarts=restarts,
+                seed=rng.randrange(2**32),
+            )
+            decrypted = decrypt(ciphered_text, recovered_mapping, alphabet)
+            accuracy = sum(
+                actual == recovered
+                for actual, recovered in zip(plaintext, decrypted)
+            ) / sample_size
+
+            if i < 4 and accuracy <= 0.62 and accuracy >= 0.45:
+                i += 1
+                print(f"plaintext: {plaintext}")
+                print(f"decrypted: {decrypted}")
+            accuracies.append(accuracy)
+
+        mean_accuracy = sum(accuracies) / trials
+        fraction_at_least_95 = sum(
+            accuracy >= 0.95 for accuracy in accuracies
+        ) / trials
+        results[sample_size] = (mean_accuracy, fraction_at_least_95)
+
+        print(
+            f"N={sample_size}: mean accuracy={mean_accuracy:.3f}, "
+            f"{fraction_at_least_95:.1%} of trials had accuracy >=95% "
+        )
+
+    return results
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        print(f"Usage: ./hill_climb 'path_to_ciphered_text' 'path_to_zip_file'")
+        exit()
+
+    is_polish = False
+    whitespaces_present = False
+
+    corpus_encoding = "utf-8" if is_polish else "latin-1"
+    alphabet = POLISH_ALPHABET if is_polish else ENGLISH_ALPHABET
+    letters_order = ( POLISH_LETTERS_BY_MOST_FREQ if is_polish 
+                        else ENGLISH_LETTERS_BY_MOST_FREQ
+                    )
+
+    ciphered_text = read_file(sys.argv[1])
+    normalized_ciphered_text = normalize_text(
+        ciphered_text, 
+        list(alphabet), 
+        keep_whitespace=whitespaces_present
+    )
+
+    corpus, heldout = load_corpus(
+        sys.argv[2], 
+        alphabet, 
+        corpus_encoding, 
+        keep_whitespace=whitespaces_present
+    )
+
+    how_much_ciphertext_is_enough(
+        training_text=corpus,
+        heldout_text=heldout,
+        alphabet=alphabet,
+        letters_order=letters_order
+    )
+    # do_the_solving(
+    #     corpus=corpus,
+    #     alphabet=alphabet,
+    #     alphabet_lettters_order=letters_order,
+    #     normalized_ciphered_text=normalized_ciphered_text,
+    #     whitespaces_present=whitespaces_present
+    # )

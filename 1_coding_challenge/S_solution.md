@@ -1,4 +1,153 @@
 # Solution description for SX txt files
+
+# Results
+
+## Summary table
+```
+  Target    |               Key                     |               Text                |
+    S1      |   IMGNCAOPL?R?SFTUDBKVEWXYH?          |  MORETHANATHOUSANDYEARSAGOINBAG   |
+    S2      |   THDKC?ZMELVUGOFQWXRBNYASPI          |  INFIFTEENEIGHTYSIXMARYQUEENOFS   |
+    S3      |   GAN?OEFIDUXHBV?WKMRYLJC?ST          |  INJANUARYNINETEENSEVENTEENBRIT   |
+    S4      |   ZJĘNLŃRATMKUĆDĆHPŚÓCĘĄŁGSYIEBOŁW    |  WGRUDNIUTYSIĄCDZIEWIĘĆSETTRZYD   |
+
+
+  Target    |               Method                                                  |
+    S1      | 4-grams frequency analysis + hill climbing                            |
+    S2      | 4-grams frequency analysis + hill climbing                            |
+    S3      | 4-grams frequency analysis + word frequency analysis + hill climbing  |
+    S4      | 4-grams frequency analysis + hill climbing  + manual corrections      |
+
+  Target    |                                       Explanation
+    S1      |   Ciphered text has 699 letters, this is a lot, from Step 2 we can see that when we have 300 letters 
+            |   accuracy is 100%, so 4-gram frequency plus hill climbing works very fine, and I'm 100% sure it's correct,
+            |   also by manually looking at decoded text it made sense and was correct english
+            |
+    S2      |   Ciphered text has 282 letters, so still quite a lot, so the same explanation as above.
+            |
+    S3      |   Ciphered text has 124 letters, this time it was too few letters for only 4-gram analysis and hill climbing 
+            |   to suffice (recoverd text was readable but pretty poorly), since we knew that this time word spaces were kept I added 
+            |   also word frequency analysis on top of 4-gram analysis (we can do that thanks to spaces), and this helped significantly,
+            |   and recovered text was correct english and made sense, I'm 100% sure not only because of hill climbing method, but before
+            |   using it I also decoded this text by hand, I started with observation that B=>A since B was alone, then from letter 
+            |   frequencies F=>E etc. and I ended up with the same result as hill climbing method
+            |
+    S4      |   Ciphered text has 256 letters, but these are polish letters, 4-gram frequency + word frequency + hill climbing didn't 
+            |   work well, so I used just 4-gram frequency and recovered text was very readable, then manually by hand I fixed some 
+            |   mappings, and recovered whole text. I'm 100% sure it's correct
+```
+
+# Challenge B
+
+## Step 1
+My first approaches were to use very simple things: Caesar, Atbash and simply creating one mapping based on letter frequencies, they all
+failed so I had to use described in task description hilh climbing method with 4-grams.
+
+So my main approach was to use frequency of 4-grams analysis in every case with hill climbing, and when in target we had information about 
+spaces I also added word frequency analysis, this helped significantly in S3, but not really in S4. S4 results were better by using only
+4-gram analysis, depending on luck we either get correct decoded text or we need some simple manual changes to the result mapping.
+
+Frequencies of 4-grams and words were calculated based on gutenberg corpus for english and lalka, znachor, dolina trwogi, alicja w krainie 
+czarów for polish.
+
+Scoring was done by summing up log probabilites, so the closer to 0 the score the 
+better the mapping, then this sum was divided by all 4grams present in text so that we get 
+the mean score, otherwise longer texts would have greater absolute value of scores. 
+
+S1: -0.00040
+S2: -0.00017
+S3: -0.00011
+S4: -0.00068 
+
+Decoded texts with mappings:
+
+S1:
+
+ciphered letters: ABCDEFGHIJKLMNOPQRSTUVWXYZ 
+english letter:   IMGNCAOPL?R?SFTUDBKVEWXYH? 
+
+MORE THAN A THOUSAND YEARS AGO IN BAGHDAD THE PHILOSOPHER ALKINDI WROTE A SHORT TREATISE ON DECIPHERING CRYPTOGRAPHIC MESSAGES IN IT HE 
+DESCRIBED A METHOD THAT IS STILL TAUGHT TODAY TAKE A LONG TEXT IN THE SAME LANGUAGE AS THE SECRET MESSAGE AND COUNT HOW OFTEN EACH LETTER 
+APPEARS THEN COUNT THE LETTERS OF THE SECRET MESSAGE THE SYMBOL THAT OCCURS MOST OFTEN IN THE MESSAGE PROBABLY STANDS FOR THE LETTER THAT 
+OCCURS MOST OFTEN IN THE LANGUAGE THE SECOND FOR THE SECOND AND SOON THE MATCH IS NEVER PERFECT SO THE ANALYST MUST TEST EACH GUESS 
+AGAINST SHORT COMMONWORDS AND AGAINST PAIRS OF LETTERS THAT LIKE TO STAND TOGETHER A SIMPLE SUBSTITUTION CAN SCRAMBLE THE ALPHABET IN MORE 
+WAYS THAN THERE ARE GRAINS OF SAND ON EVERY BEACH ON EARTH YET IT CANNOT HIDE THE FACT THAT SOME LETTERS ARE COMMON AND OTHERS ARE RARE 
+THAT SINGLE WEAKNESS IS ENOUGH
+
+S2:
+
+ciphered letters: ABCDEFGHIJKLMNOPQRSTUVWXYZ 
+english letters:  THDKC?ZMELVUGOFQWXRBNYASPI
+
+IN FIFTEEN EIGHTY SIX MARY QUEEN OF SCOTS WROTE TO ANTHONY BABINGTON FROM HER PRISON 
+USING A CIPHER OF SYMBOLS AND CODEWORDS HER LETTERS PASSED THROUGH THE HANDS OF THOMAS 
+PHELIPPES WHO BROKE THE CIPHER BY COUNTING SYMBOLS THE DECRYPTED LETTERS PROVED THAT 
+SHE HAD APPROVED A PLOT AGAINST ELIZABETH AND SHE WAS EXECUTED THE FOLLOWING YEAR
+
+S3:
+
+ciphered letters: ABCDEFGHIJKLMNOPQRSTUVWXYZ
+english letters:  GAN?OEFIDUXHBV?WKMRYLJC?ST
+
+IN JANUARY NINETEEN SEVENTEEN BRITISH CODEBREAKERS IN ROOM FORTY READ A GERMAN TELEGRAM THAT OFFERED MEXICO AN ALLIANCE IF AMERICA ENTERED THE WAR
+
+S4:
+
+ciphered letters:   "AĄBCĆDEĘFGHIJKLŁMNŃOÓPRSŚTUWYZŹŻ"
+polish letters:     "ZJĘNLŃRATMKUĆDĆHPŚÓCĘĄŁGSYIEBOŁW"
+
+W GRUDNIU TYSIĄC DZIEWIĘĆSET TRZYDZIESTEGO DRUGIEGO ROKU MARIAN REJEWSKI ODTWORZYŁ OKABLOWANIE WIRNIKÓW NIEMIECKIEJ ENIGMY ZROBIŁ TO ZA POMOCĄ TEORII PERMUTACJI A NIE SAMEJ STATYSTYKI RAZEM Z JERZYM RÓŁYCKIM I HENRYKIEM ZYGALSKIM CZYTAŁ POTEM WIADOMOŚCI NIEMIECKIEJ ARMII PRZEZ PRAWIE SIEDEM LAT
+
+How to get rid of '?' symbols:
+
+In my code I simply counted frequencies of all letters present in ciphered text, then sorted them and iterated over
+alphabet and checked if every letter in alphabet was present in this sorted list of letters, if some letter from the alphabet
+was not present I simply appended it giving it least frequency, this way we always worked with mapping of whole alphabet instead of
+a fraction of it.
+
+## Step 2
+
+80% of corpus text is for calculating frequencies and 20% is held out, on this heldout text I run measurements (we take random substring 
+of length N from heldout text, create random mapping and apply it, then we pass this ciphered text to our hill_climb function and 
+afterwards we check how many letters of decoded text is equal to our random substring), these are the results:
+
+N=50:  mean accuracy=0.266,  0.0%   trials had accuracy >=95% 
+N=100: mean accuracy=0.653,  30.0%  trials had accuracy >=95% 
+N=150: mean accuracy=0.872,  60.0%  trials had accuracy >=95% 
+N=200: mean accuracy=0.964,  90.0%  trials had accuracy >=95% 
+N=300: mean accuracy=0.996,  100.0% trials had accuracy >=95%
+
+For English Shannon’s unicity distance is about 28 letters, so theoretically if we had infinite amount of compute power,
+having only 28 letters as ciphered text we could decode it. But as we can see from our measurements above, for 50 letters, so almost
+two times more than 28, we had 0% of trials with accuracy >=95%, so our decoded texts were basically a garbage.
+
+Reasonable results can be observed starting from N=150, in which 60% of trials had accuracy >=95% and for N>=200 almost all trials
+had accuracy >=95%.
+
+So as we can see the gap between 28 letters and 150 letters is huge, we need more than 5 times the number of letters to produce reasonable
+results reasonable number of times. This gap is caused by a few things:
+- Shannon’s unicity distance is a lower bound that says such mapping exists, not how to find
+- My hill climbing with 4-gram frequencies misses a lot of information by looking at only 4-grams, thus it needs much more of this
+information to get to the result
+
+(i) why substitution is weak although 26! ≈ 288 is far more than the 256 keys of DES
+- The answer is simple and was stated during the lecture: key-space size is a necessary condition for security, not a sufficient one
+- By only doing letter substitution we leak letter frequencies, word patterns and text strucutre, which can be exploited. Once even one
+letter is guessed, this significantly improves the score and allows us quickly proceed further
+- So good cipher should hide those statistics, patterns and structures so that we cannot exploit them, substitution cipher doesn't do that
+
+(ii) accuracy around 50% for N=50:
+
+plaintext: RESSES IN PUBLIC HALLS OF AND THROUGH THE STATES AS DURING LI
+decrypted: NISSIS ED MYPLEC OALLS TH ADB RONTYFO ROI SRARIS AS BYNEDF LE
+
+In our hill climb method if every swap of two keys makes the score worse we won't 
+change our mapping, so we won't go out of current optimum, but sometimes we need to
+get lower score to find much better mapping (better optimum) in a few steps.
+
+N is 50 so as previously stated this is to little four my 4-gram method since we lose 
+a lot of information from this short 50 letter text, using only 4-grams.
+
+
 Si.txt files
     - monoalphabetic substitutions
 ## S1 - by hand failed

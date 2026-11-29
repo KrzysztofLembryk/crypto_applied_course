@@ -1,4 +1,4 @@
-import math, random, unicodedata
+import unicodedata
 
 ENGLISH_ALPHABET = list("ABCDEFGHIJKLMNOPQRSTUVWXYZ")
 POLISH_ALPHABET = list("AĄBCĆDEĘFGHIJKLŁMNŃOÓPRSŚTUWYZŹŻ")
@@ -88,7 +88,6 @@ def normalize_text(
 
     return "".join(result)
 
-
 def calc_letter_freqs_in_text(
     text: str,
     is_polish: bool = False,
@@ -153,9 +152,6 @@ def initial_cipher_to_plain_letter_mapping(
     cipher_rank = sorted_by_freq({c: cipher_freqs.get(c, 0) for c in alphabet})
     plain_rank = sorted_by_freq({c: expected_freqs.get(c, 0) for c in alphabet})
     return dict(zip(cipher_rank, plain_rank))
-
-# def apply_mapping(text: str, mapping: dict) -> str:
-#     return "".join(mapping[c] for c in text)
 
 def find_letter_idx(letter: str, alphabet: list) -> int:
     for idx, c in enumerate(alphabet):
