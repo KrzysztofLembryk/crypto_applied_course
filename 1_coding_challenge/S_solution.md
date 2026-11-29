@@ -18,15 +18,15 @@
     S4      | 4-grams frequency analysis + hill climbing  + manual corrections      |
 
   Target    |                                       Explanation
-    S1      |   Ciphered text has 699 letters, this is a lot, from Step 2 we can see that when we have 300 letters 
+    S1      |   Ciphered text has 699 letters from Step 2 we can see that when we have 300 letters 
             |   accuracy is 100%, so 4-gram frequency plus hill climbing works very fine, and I'm 100% sure it's correct,
             |   also by manually looking at decoded text it made sense and was correct english
             |
     S2      |   Ciphered text has 282 letters, so still quite a lot, so the same explanation as above.
             |
     S3      |   Ciphered text has 124 letters, this time it was too few letters for only 4-gram analysis and hill climbing 
-            |   to suffice (recoverd text was readable but pretty poorly), since we knew that this time word spaces were kept I added 
-            |   also word frequency analysis on top of 4-gram analysis (we can do that thanks to spaces), and this helped significantly,
+            |   to suffice, since we knew that this time word spaces were kept I added 
+            |   word frequency analysis, this helped significantly,
             |   and recovered text was correct english and made sense, I'm 100% sure not only because of hill climbing method, but before
             |   using it I also decoded this text by hand, I started with observation that B=>A since B was alone, then from letter 
             |   frequencies F=>E etc. and I ended up with the same result as hill climbing method
@@ -40,11 +40,12 @@
 
 ## Step 1
 My first approaches were to use very simple things: Caesar, Atbash and simply creating one mapping based on letter frequencies, they all
-failed so I had to use described in task description hilh climbing method with 4-grams.
+failed so I had to use described in task description hill climbing method with 4-grams.
 
 So my main approach was to use frequency of 4-grams analysis in every case with hill climbing, and when in target we had information about 
-spaces I also added word frequency analysis, this helped significantly in S3, but not really in S4. S4 results were better by using only
-4-gram analysis, depending on luck we either get correct decoded text or we need some simple manual changes to the result mapping.
+spaces I also added word frequency analysis, this helped significantly in S3 (since with 4-grams analysis only, we got some garbage data as a result, 4-grams lost too much information, but adding word scoring recovered enough of it for our solver to find correct mapping), 
+but not really in S4. S4 results were better by using only 4-gram analysis, depending on luck we either get correct decoded text or we 
+need some simple manual changes to the result mapping.
 
 Frequencies of 4-grams and words were calculated based on gutenberg corpus for english and lalka, znachor, dolina trwogi, alicja w krainie 
 czarów for polish.
@@ -58,44 +59,8 @@ S2: -0.00017
 S3: -0.00011
 S4: -0.00068 
 
-Decoded texts with mappings:
-
-S1:
-
-ciphered letters: ABCDEFGHIJKLMNOPQRSTUVWXYZ 
-english letter:   IMGNCAOPL?R?SFTUDBKVEWXYH? 
-
-MORE THAN A THOUSAND YEARS AGO IN BAGHDAD THE PHILOSOPHER ALKINDI WROTE A SHORT TREATISE ON DECIPHERING CRYPTOGRAPHIC MESSAGES IN IT HE 
-DESCRIBED A METHOD THAT IS STILL TAUGHT TODAY TAKE A LONG TEXT IN THE SAME LANGUAGE AS THE SECRET MESSAGE AND COUNT HOW OFTEN EACH LETTER 
-APPEARS THEN COUNT THE LETTERS OF THE SECRET MESSAGE THE SYMBOL THAT OCCURS MOST OFTEN IN THE MESSAGE PROBABLY STANDS FOR THE LETTER THAT 
-OCCURS MOST OFTEN IN THE LANGUAGE THE SECOND FOR THE SECOND AND SOON THE MATCH IS NEVER PERFECT SO THE ANALYST MUST TEST EACH GUESS 
-AGAINST SHORT COMMONWORDS AND AGAINST PAIRS OF LETTERS THAT LIKE TO STAND TOGETHER A SIMPLE SUBSTITUTION CAN SCRAMBLE THE ALPHABET IN MORE 
-WAYS THAN THERE ARE GRAINS OF SAND ON EVERY BEACH ON EARTH YET IT CANNOT HIDE THE FACT THAT SOME LETTERS ARE COMMON AND OTHERS ARE RARE 
-THAT SINGLE WEAKNESS IS ENOUGH
-
-S2:
-
-ciphered letters: ABCDEFGHIJKLMNOPQRSTUVWXYZ 
-english letters:  THDKC?ZMELVUGOFQWXRBNYASPI
-
-IN FIFTEEN EIGHTY SIX MARY QUEEN OF SCOTS WROTE TO ANTHONY BABINGTON FROM HER PRISON 
-USING A CIPHER OF SYMBOLS AND CODEWORDS HER LETTERS PASSED THROUGH THE HANDS OF THOMAS 
-PHELIPPES WHO BROKE THE CIPHER BY COUNTING SYMBOLS THE DECRYPTED LETTERS PROVED THAT 
-SHE HAD APPROVED A PLOT AGAINST ELIZABETH AND SHE WAS EXECUTED THE FOLLOWING YEAR
-
-S3:
-
-ciphered letters: ABCDEFGHIJKLMNOPQRSTUVWXYZ
-english letters:  GAN?OEFIDUXHBV?WKMRYLJC?ST
-
-IN JANUARY NINETEEN SEVENTEEN BRITISH CODEBREAKERS IN ROOM FORTY READ A GERMAN TELEGRAM THAT OFFERED MEXICO AN ALLIANCE IF AMERICA ENTERED THE WAR
-
-S4:
-
-ciphered letters:   "AĄBCĆDEĘFGHIJKLŁMNŃOÓPRSŚTUWYZŹŻ"
-polish letters:     "ZJĘNLŃRATMKUĆDĆHPŚÓCĘĄŁGSYIEBOŁW"
-
-W GRUDNIU TYSIĄC DZIEWIĘĆSET TRZYDZIESTEGO DRUGIEGO ROKU MARIAN REJEWSKI ODTWORZYŁ OKABLOWANIE WIRNIKÓW NIEMIECKIEJ ENIGMY ZROBIŁ TO ZA POMOCĄ TEORII PERMUTACJI A NIE SAMEJ STATYSTYKI RAZEM Z JERZYM RÓŁYCKIM I HENRYKIEM ZYGALSKIM CZYTAŁ POTEM WIADOMOŚCI NIEMIECKIEJ ARMII PRZEZ PRAWIE SIEDEM LAT
+As we can see all of these scores are pretty close to 0 and it should be like that because either whole texts were decoded or
+in case S4 almost whole text was decoded and only few letters were wrong.
 
 How to get rid of '?' symbols:
 
@@ -135,7 +100,9 @@ information to get to the result
 letter is guessed, this significantly improves the score and allows us quickly proceed further
 - So good cipher should hide those statistics, patterns and structures so that we cannot exploit them, substitution cipher doesn't do that
 
-(ii) accuracy around 50% for N=50:
+(ii)  a local optimum from your runs 
+
+accuracy around 50% for N=50:
 
 plaintext: RESSES IN PUBLIC HALLS OF AND THROUGH THE STATES AS DURING LI
 decrypted: NISSIS ED MYPLEC OALLS TH ADB RONTYFO ROI SRARIS AS BYNEDF LE
@@ -147,6 +114,24 @@ get lower score to find much better mapping (better optimum) in a few steps.
 N is 50 so as previously stated this is to little four my 4-gram method since we lose 
 a lot of information from this short 50 letter text, using only 4-grams.
 
+(iii) how much known plaintext (KPA) recovers a substitution key, and which single 
+chosen plaintext (CPA) or chosen ciphertext (CCA) reveals it in one query
+
+KPA - to recover whole mapping known plaintext must contain prefereably every 
+alphabet letter, but if it contains around 15 rest of the mapping can be retrieved 
+using frequency analysis
+
+CPA - we can simply supply whole alphabet as our plaintext, this way we will retreive 
+whole mapping
+
+CCA - we send ciphertext which contains all alphabet letters, this way we get inverse 
+mapping and we can easily crack the ciphered text
+
+## Time log - 15 hours
+
+## Declaration
+- corpus: for english gutenberg from gutenberg.org, for polish lalka, znachor, dolina trwogi, alicja w krainie czarów from wolnelektury,
+- tools: defined in .py files
 
 Si.txt files
     - monoalphabetic substitutions

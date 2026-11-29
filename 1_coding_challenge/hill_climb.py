@@ -341,7 +341,6 @@ def how_much_ciphertext_is_enough(
     fourgram_probs, unseen_4gram_prob = build_4grams(training_text)
     rng = random.Random(seed)
     results = {}
-    i = 0
 
     for sample_size in sample_sizes:
         accuracies = []
@@ -375,10 +374,6 @@ def how_much_ciphertext_is_enough(
                 for actual, recovered in zip(plaintext, decrypted)
             ) / sample_size
 
-            if i < 4 and accuracy <= 0.62 and accuracy >= 0.45:
-                i += 1
-                print(f"plaintext: {plaintext}")
-                print(f"decrypted: {decrypted}")
             accuracies.append(accuracy)
 
         mean_accuracy = sum(accuracies) / trials
@@ -392,46 +387,59 @@ def how_much_ciphertext_is_enough(
             f"{fraction_at_least_95:.1%} of trials had accuracy >=95% "
         )
 
+    print()
     return results
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        print(f"Usage: ./hill_climb 'path_to_ciphered_text' 'path_to_zip_file'")
-        exit()
 
-    is_polish = False
-    whitespaces_present = False
+    DIR = "./cc1_ciphertexts/"
 
-    corpus_encoding = "utf-8" if is_polish else "latin-1"
-    alphabet = POLISH_ALPHABET if is_polish else ENGLISH_ALPHABET
-    letters_order = ( POLISH_LETTERS_BY_MOST_FREQ if is_polish 
-                        else ENGLISH_LETTERS_BY_MOST_FREQ
-                    )
+    for i in range(1,5):
+        is_polish = False
+        whitespaces_present = False
 
-    ciphered_text = read_file(sys.argv[1])
-    normalized_ciphered_text = normalize_text(
-        ciphered_text, 
-        list(alphabet), 
-        keep_whitespace=whitespaces_present
-    )
+        file_path = DIR + f"S{i}.txt"
+        corpus_path = "./corpuses/gutenberg.zip"
 
-    corpus, heldout = load_corpus(
-        sys.argv[2], 
-        alphabet, 
-        corpus_encoding, 
-        keep_whitespace=whitespaces_present
-    )
 
-    how_much_ciphertext_is_enough(
-        training_text=corpus,
-        heldout_text=heldout,
-        alphabet=alphabet,
-        letters_order=letters_order
-    )
-    # do_the_solving(
-    #     corpus=corpus,
-    #     alphabet=alphabet,
-    #     alphabet_lettters_order=letters_order,
-    #     normalized_ciphered_text=normalized_ciphered_text,
-    #     whitespaces_present=whitespaces_present
-    # )
+        if i == 3:
+            whitespaces_present = True
+        if i == 4:
+            corpus_path = "./corpuses/polski_korpus.zip"
+            is_polish = True
+
+        corpus_encoding = "utf-8" if is_polish else "latin-1"
+        alphabet = POLISH_ALPHABET if is_polish else ENGLISH_ALPHABET
+        letters_order = ( POLISH_LETTERS_BY_MOST_FREQ if is_polish 
+                            else ENGLISH_LETTERS_BY_MOST_FREQ
+                        )
+
+        ciphered_text = read_file(file_path)
+        normalized_ciphered_text = normalize_text(
+            ciphered_text, 
+            list(alphabet), 
+            keep_whitespace=whitespaces_present
+        )
+
+        corpus, heldout = load_corpus(
+            corpus_path, 
+            alphabet, 
+            corpus_encoding, 
+            keep_whitespace=whitespaces_present
+        )
+
+        if i == 1:
+            how_much_ciphertext_is_enough(
+                training_text=corpus,
+                heldout_text=heldout,
+                alphabet=alphabet,
+                letters_order=letters_order
+            )
+
+        do_the_solving(
+            corpus=corpus,
+            alphabet=alphabet,
+            alphabet_lettters_order=letters_order,
+            normalized_ciphered_text=normalized_ciphered_text,
+            whitespaces_present=whitespaces_present
+        )
