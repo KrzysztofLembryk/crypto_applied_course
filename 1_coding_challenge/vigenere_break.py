@@ -1,4 +1,5 @@
 import re
+import unicodedata
 import math
 from collections import Counter
 
@@ -8,15 +9,32 @@ ENGLISH_FREQUENCIES = (
     0.0768, 0.0182, 0.0011, 0.0602, 0.0628, 0.0910, 0.0288,
     0.0111, 0.0209, 0.0021, 0.0211, 0.0007,
 )
+ENGLISH_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+DIR = "./cc1_ciphertexts/"
 
+def read_file(path: str) -> str:
+    with open(path, "r", encoding="utf-8") as file:
+        return "".join(line for line in file if not line.startswith("#"))
 
-def normalize(s):
-    s = s.strip().upper()
-    s = re.sub(r'[^A-Z]+', '', s)
-    return s
+def normalize_text(
+    text: str,
+    alphabet: list[str],
+    keep_whitespace: bool = False,
+) -> str:
+    text = unicodedata.normalize("NFC", text).upper()
+    allowed = set(alphabet)
 
-def kasiski(s, min_num = 3):
-    s = normalize(s)
+    result = []
+    for char in text:
+        if char in allowed:
+            result.append(char)
+        elif keep_whitespace and char.isspace():
+            result.append(char)
+
+    return "".join(result)
+
+def kasiski(s, min_num = 3, alphabet: str = ENGLISH_ALPHABET):
+    # s = normalize_text(s, list(alphabet))
     out = ''
 
     matches = []
@@ -65,16 +83,8 @@ def kasiski(s, min_num = 3):
 
     return out, factors
 
-# Works for English alphabet only
-def index_of_coincidence(ciphered_text: str):
-
-    ALPHABET = [
-        "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m",
-        "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z",
-    ]
-    size_of_alphabet = 26
-    ciphered_text = ciphered_text.lower()
-    letters_only = [character for character in ciphered_text if character in ALPHABET]
+def index_of_coincidence(ciphered_text: str, alphabet: str = ENGLISH_ALPHABET):
+    letters_only = [character for character in ciphered_text if character in alphabet]
 
     text_len = len(letters_only)
 
@@ -89,7 +99,7 @@ def index_of_coincidence(ciphered_text: str):
 
     letter_freq = {}
 
-    for letter in ALPHABET:
+    for letter in alphabet:
         letter_freq[letter] = 0
 
     for c in letters_only:
@@ -104,88 +114,112 @@ def index_of_coincidence(ciphered_text: str):
 
     return (k_p - k_t) / (k_0 - k_t)
 
-def dist_from_estimate_key(factor: int, est_key_len: float):
-    return abs(factor - est_key_len)
+def dist_from_estimated_key(candidate_key_len: int, estimated_key_len: float):
+    # candidate_key_len we get from kasiski
+    # estimated_key_len we get from index of coincidence
+    return abs(candidate_key_len - estimated_key_len)
 
 def most_probable_key_lengths(
     estimated_key_length: float,
     factors: list[int],
-    number_of_values: int = 3,
+    nbr_of_key_lens_to_return: int = 3,
 ) -> list[int]:
-    """Return factor values most likely to be the Vigenere key length."""
-    if number_of_values < 1:
-        raise ValueError("number_of_values must be positive")
+    # We return key lens most likely to be the Vigenere key length
+    if nbr_of_key_lens_to_return < 1:
+        raise ValueError("number_of_key_lens_to_return must be positive")
 
-    factor_counts = Counter(
-        factor for factor in factors
-        if isinstance(factor, int) and factor > 0
-    )
+    candidate_counts = {}
+    for candidate in factors:
+        if isinstance(candidate, int) and candidate > 0:
+            candidate_counts[candidate] = candidate_counts.get(candidate, 0) + 1
 
-    ranked_factors = sorted(
-        factor_counts,
-        key=lambda factor: (
-            -factor_counts[factor]
-            / (1 + abs(factor - estimated_key_length)), # score
-            dist_from_estimate_key(factor, estimated_key_length),
-            factor,
-        ),
-    )
+    # Store each candidate with its score and distance from the IoC estimate.
+    ranked_candidates = []
+    for candidate, count in candidate_counts.items():
+        distance = abs(candidate - estimated_key_length)
+        score = count / (1 + distance)
+        ranked_candidates.append((score, distance, candidate))
 
-    return ranked_factors[:number_of_values]
+    # We prefer higher scores then candidates closer to the estimate,
+    # we smaller candidates needed to break ties.
+    ranked_candidates.sort(key=lambda item: (-item[0], item[1], item[2]))
 
+    # We return only nbr_of_key_lens_to_return candidates
+    return [
+            candidate
+            for _score, _distance, candidate in ranked_candidates[:nbr_of_key_lens_to_return]
+        ]
 
 def _chi_squared_score(text: str, shift: int) -> float:
-    """Score one Caesar shift against expected English letter frequencies."""
     counts = [0] * 26
+
+    # For every letter in ciphered text, we firstly convert it to numeric index so 
+    # that we start from 0, then we apply caesar shift and then count how many 
+    # letters of given type we have
     for character in text:
-        decrypted = (ord(character) - ord("A") - shift) % 26
-        counts[decrypted] += 1
+        letter_number = ord(character) - ord("A")
+        decrypted_number = (letter_number - shift) % 26
+        counts[decrypted_number] += 1
 
     text_length = len(text)
-    return sum(
-        (
-            counts[index] - text_length * expected_frequency
-        ) ** 2 / (text_length * expected_frequency)
-        for index, expected_frequency in enumerate(ENGLISH_FREQUENCIES)
-    )
+    chi_squared_total = 0
 
+    # Then we compare if just calculated count of letters is similar to the 
+    # expected count based on English letter frequencies (In the end I decided I 
+    # don't have enough time for solving the Polish cipher)
+    for letter_number in range(26):
+        expected_frequency = ENGLISH_FREQUENCIES[letter_number]
+        expected_count = text_length * expected_frequency
+        observed_count = counts[letter_number]
 
-def recover_vigenere_key(ciphered_text: str, key_length: int) -> str:
-    """Recover a Vigenere key using chi-squared English frequency analysis."""
+        difference = observed_count - expected_count
+        chi_squared_total += difference ** 2 / expected_count
+
+    return chi_squared_total
+
+def recover_vigenere_key(
+        ciphered_text: str, 
+        key_length: int, 
+        alphabet: str = ENGLISH_ALPHABET
+    ) -> str:
+    # We recover a Vigenere key using chi-squared
     if key_length < 1:
         raise ValueError("key_length must be positive")
 
-    letters = normalize(ciphered_text)
-    if not letters:
-        raise ValueError("ciphered_text must contain English letters")
-
+    normalized_ciphered_text = normalize_text(ciphered_text, list(alphabet))
     key = []
+
     for position in range(key_length):
-        column = letters[position::key_length]
+        column = normalized_ciphered_text[position::key_length]
         if not column:
             raise ValueError("key_length cannot exceed the number of letters")
 
-        best_shift = min(
-            range(26),
-            key=lambda shift: _chi_squared_score(column, shift),
-        )
-        key.append(chr(ord("A") + best_shift))
+        best_shift = 0
+        best_score = _chi_squared_score(column, best_shift)
+
+        # We do every caesar shift and take one with best score
+        for shift in range(1, 26):
+            score = _chi_squared_score(column, shift)
+
+            if score < best_score:
+                best_shift = shift
+                best_score = score
+
+        key_letter = chr(ord("A") + best_shift)
+        key.append(key_letter)
 
     return "".join(key)
 
-
-def decrypt_vigenere(ciphered_text: str, key: str) -> str:
-    """Decrypt Vigenere text while preserving non-letter characters."""
-    key = normalize(key)
-    if not key:
-        raise ValueError("key must contain English letters")
+def decrypt_vigenere(ciphered_text: str, key: str, alphabet: str = ENGLISH_ALPHABET) -> str:
+    key = normalize_text(key, list(alphabet))
 
     decrypted = []
     key_position = 0
+
     for character in ciphered_text:
-        if character.isalpha() and character.upper() in "ABCDEFGHIJKLMNOPQRSTUVWXYZ":
+        if character.isalpha() and character.upper() in alphabet:
             shift = ord(key[key_position % len(key)]) - ord("A")
-            offset = ord("A") if character.isupper() else ord("a")
+            offset = ord("A")
             decrypted.append(
                 chr((ord(character) - offset - shift) % 26 + offset)
             )
@@ -196,34 +230,37 @@ def decrypt_vigenere(ciphered_text: str, key: str) -> str:
     return "".join(decrypted)
 
 
-def break_vigenere(ciphered_text: str, key_length: int) -> tuple[str, str]:
-    """Return the recovered key and plaintext for a known key length."""
-    key = recover_vigenere_key(ciphered_text, key_length)
-    return key, decrypt_vigenere(ciphered_text, key)
+def break_vigenere(
+        ciphered_text: str, 
+        key_length: int, 
+        alphabet: str = ENGLISH_ALPHABET
+    ) -> tuple[str, str]:
+    normalized_ct = normalize_text(ciphered_text, list(alphabet))
+    key = recover_vigenere_key(normalized_ct, key_length)
+    return key, decrypt_vigenere(normalized_ct, key)
 
 
 def main():
-    # Zad DOMOWE
-    # Wziać te wersje w cyberchefie, która ma take Nth bytes
-    # nastepny tydzine przygotowac kod rozwiazania plus cyberchef rozwiazanie, recipe
 
     # ciphered_text = input("Enter ciphered text: ")
-    ciphered_text = """XSSGROW HM EVT TAGFGK AMI MV FO UNJK SYWRT QHYRSVT ZU HKW AYN. ZLROZNR LCU LHZ MGMSBUNZOCQ GF OLX IVSONJOSU. OHZRXCIB QAJOOQK AMI LLRN WHZ UB SSROC T YIZWEZ OG WG BZ QTKI DW GNK PUAGVHBLV KB GNKWU JEOYKU FI BUK YISWRDRMLRNMAZ UT WZE DRWPEX ISLGWUK OI AAHX DPRE NOYW DJRX HRN EUGZ RLKCJZXYMOA GNKM PSY CEOL QKLR"""
+    ciphered_text = read_file(DIR + "V2.txt")
+    normalized_ciphered_text = normalize_text(ciphered_text, list(ENGLISH_ALPHABET))
+    est_key_len = index_of_coincidence(normalized_ciphered_text)
 
-    est_key_len = index_of_coincidence(ciphered_text)
     print("estimate key len: ", est_key_len)
 
-    str_out, factors = kasiski(ciphered_text)
+    str_out, factors = kasiski(normalized_ciphered_text)
 
     print(str_out)
 
     probable_key_lengths = most_probable_key_lengths(est_key_len, factors)
     print("most probable key len: ", probable_key_lengths)
 
-    if probable_key_lengths:
-        key, plaintext = break_vigenere(ciphered_text, probable_key_lengths[0])
+    for key_len in probable_key_lengths:
+        key, plaintext = break_vigenere(normalized_ciphered_text, key_len)
         print("recovered key: ", key)
         print("plaintext: ", plaintext)
+        print("#########################################################")
 
 
 
